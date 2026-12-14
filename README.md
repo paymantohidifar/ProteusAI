@@ -21,9 +21,19 @@ Test out the ProteusAI web app [proteusai.bio](http://proteusai.bio/)
 ## Getting started
 
 ----
-The commands used below are tested on Ubuntu 20.04 and IOS. Some tweaks may be needed for other OS.
-We recommend using conda environments to install ProteusAI.
+The commands used below are tested on Ubuntu 20.04. Some tweaks may be needed for other OS.
 
+The project is managed with [pixi](https://pixi.sh), which replaced conda for environment
+management (the old `environment.yml`/`proteusEnvironment.yml` are kept under `temp/` purely
+for reference). pixi resolves two kinds of dependencies into one lockfile: conda-forge packages
+(for things with native binaries, like `openmm`/`pdbfixer`) and PyPI packages (everything else,
+including `torch`, `torch-geometric` and `torch-scatter`, which are pulled from PyTorch's/PyG's
+own wheel indexes to match the exact torch build).
+
+Install pixi (one-time, per machine):
+```bash
+curl -fsSL https://pixi.sh/install.sh | sh
+```
 
 Clone the repository and cd to ProteusAI:
 ```bash
@@ -31,44 +41,37 @@ git clone https://github.com/jonfunk21/ProteusAI.git
 cd ProteusAI 
 ```
 
-Install the latest version of proteusAI in a new environment
+Install the environment (CPU by default):
 ```bash
-conda env create -n proteusAI
-conda activate proteusAI
+pixi install
 ```
 
-This uses the `environment.yml` file to install the dependencies.
+This creates an isolated environment under `.pixi/` and installs `proteusAI` itself as an
+editable package, so local changes under `src/proteusAI` are picked up immediately without
+reinstalling. Run anything inside the environment with `pixi run`:
+```bash
+pixi run python -c "import proteusAI as pai; print(pai.__version__)"
+pixi run test     # pytest tests
+pixi run lint     # ruff check .
+pixi run format   # black .
+pixi run app      # launches the Shiny app (app/app.py)
+```
 
 ## GPU support
-By default proteus will install torch-scatter using cpu compatible binaries.
-If you want to take full advantage of GPUs for the Design module consider
-uninstalling the default `torch-scatter`, and replace it with the CUDA 
-compatible version:
-
+A separate `gpu` environment pulls CUDA 12.1 builds of `torch`/`torch-geometric`/`torch-scatter`
+instead of the CPU ones:
 ```bash
-pip uninstall torch-scatter
-pip install torch-scatter -f https://data.pyg.org/whl/torch-${TORCH_VERSION}+cuda.html
+pixi install -e gpu
+pixi run -e gpu python ...
 ```
+Use this if you want to take full advantage of GPUs for the Design module. This machine's
+lockfile entry is resolved but not runtime-tested without an actual GPU present — verify on a
+CUDA-capable host before relying on it.
 
 If you have acces to GPUs you can run ESM-Fold. Unfortunately the installation of 
 openfold can be unstable for some people. Please follow installation instructions
 on of the [ESM repository](https://github.com/facebookresearch/esm) and use 
 the discussions in the issues section for help.
-
-### Install using pip locally for developement
-
-Install a local version which picks up the latest changes using an editable install:
-
-```bash
-# conda env create -n proteusAI python=3.8
-# conda activate proteusAI
-pip install -e . --find-links https://data.pyg.org/whl/torch-2.4.1+cpu.html
-```
-
-### Troubleshooting
-You can check a working configuration for a Ubuntu machine (VM) 
-in the `proteusEnvironment.yml` file. The latest versions can be checked by us via
-our actions.
 
 ### Setting shiny server
 
@@ -81,8 +84,8 @@ sudo gdebi shiny-server-1.5.22.1017-amd64.deb
 
 Edit the default config file `/etc/shiny-server/shiny-server.conf` for Shiny Server (the `sudo` command or root privileges are required):
 ```bash
-# Use python from the virtual environment to run Shiny apps
-python /home/proteus_developer/miniforge3/envs/proteusAI_depl/bin/python;
+# Use python from the pixi environment to run Shiny apps
+python /home/proteus_developer/ProteusAI/.pixi/envs/default/bin/python;
 
 # Instruct Shiny Server to run applications as the user "shiny"
 run_as shiny;
@@ -140,7 +143,7 @@ sudo ln -s /home/proteus_developer/ProteusAI/app/logo.png /srv/shiny-server/logo
 ```
 If everything has been done correctly, you must see the application index page available at `http://127.0.0.1` (if you deploy your app locally) or at `http://<insert-your-public-VM-IP-address-here>` (if you deploy your app on an Azure VM). Additionally, the remote app can still be available in your local browser (the Shiny extension in Visual Studio must be enabled) if you run the following terminal command on the VM:
 ```bash
-/home/proteus_developer/miniforge3/envs/proteusAI_depl/bin/python -m shiny run --port 33015 --reload --autoreload-port 43613 /home/proteus_developer/ProteusAI/app/app.py
+/home/proteus_developer/ProteusAI/.pixi/envs/default/bin/python -m shiny run --port 33015 --reload --autoreload-port 43613 /home/proteus_developer/ProteusAI/app/app.py
 ```
 If you get warnings, debug or "Disconnected from the server" messages, it is likely due to: 
 - absent python modules,
@@ -157,5 +160,4 @@ The app may give some problems due to directories not having permissions to crea
 ```bash
 chmod 777 directory_name
 ```
-
 

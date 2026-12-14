@@ -1,0 +1,105 @@
+[workspace]
+name = "proteusAI"
+description = "ProteusAI is a python package designed for AI driven protein engineering."
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+# Keep this env isolated from any global/user `pip install --user` packages
+# (e.g. ~/.local/lib/python*/site-packages), which otherwise shadow the
+# env's own pinned versions (seen with numpy 1.x vs 2.x ABI mismatches).
+[activation.env]
+PYTHONNOUSERSITE = "1"
+
+# Packages shared by every environment (CPU and GPU alike).
+[dependencies]
+python = "3.10.*"
+pip = "*"
+pandas = "*"
+# numpy 2.x breaks the pre-1.0 biotite build's compiled extensions (ABI
+# mismatch); stay on 1.x until biotite/esm are updated in lockstep.
+numpy = "<2"
+requests = "*"
+scipy = "*"
+matplotlib = "*"
+biopython = "*"
+# biotite 1.x renamed/removed APIs (e.g. filter_backbone) that esm/io_tools
+# still rely on; stay on the pre-1.0 series until the codebase is updated.
+biotite = "<1"
+scikit-learn = "*"
+optuna = "*"
+seaborn = "*"
+plotly = "*"
+openpyxl = "*"
+py3dmol = "*"
+openmm = "*"
+pdbfixer = "*"
+umap-learn = "*"
+hdbscan = "*"
+uvicorn = "*"
+asgiref = "*"
+starlette = "*"
+shiny = "*"
+# shiny pulls in `rich`, which pulls in `markdown-it-py`; pin it below 4 so
+# it stays compatible with the myst-nb/myst-parser docs toolchain.
+markdown-it-py = "<4"
+
+# Packages with no conda-forge build: installed from PyPI into the same env.
+[pypi-dependencies]
+proteusai = { path = ".", editable = true }
+fair-esm = "*"
+gpytorch = "*"
+
+# --- CPU (default, no NVIDIA driver required) ---
+# torch/torch_geometric/torch-scatter come from PyTorch's and PyG's own wheel
+# indexes (conda-forge/pyg-channel builds lag far behind torch 2.4.1), the
+# same indexes the project's CI and README already rely on.
+[feature.cpu.pypi-dependencies]
+torch = "==2.4.1"
+torch-geometric = "*"
+torch-scatter = "*"
+
+[feature.cpu.pypi-options]
+extra-index-urls = ["https://download.pytorch.org/whl/cpu"]
+find-links = [{ url = "https://data.pyg.org/whl/torch-2.4.1+cpu.html" }]
+
+# --- GPU (CUDA 12.1, matches the versions historically used for deployment) ---
+[feature.gpu.pypi-dependencies]
+torch = "==2.4.1"
+torch-geometric = "*"
+torch-scatter = "*"
+
+[feature.gpu.pypi-options]
+extra-index-urls = ["https://download.pytorch.org/whl/cu121"]
+find-links = [{ url = "https://data.pyg.org/whl/torch-2.4.1+cu121.html" }]
+
+# --- Docs (sphinx site under docs/) ---
+[feature.docs.pypi-dependencies]
+sphinx = "*"
+ipywidgets = "*"
+sphinx-book-theme = "*"
+myst-nb = "*"
+jupytext = "*"
+sphinx-new-tab-link = "!=0.2.2"
+
+# --- Dev (lint/format/test tooling) ---
+[feature.dev.dependencies]
+black = "*"
+ruff = "*"
+pytest = "*"
+flake8 = "*"
+
+[feature.dev.pypi-dependencies]
+flake8-import-order = "*"
+flake8-builtins = "*"
+flake8-bugbear = "*"
+
+[environments]
+default = { features = ["cpu", "dev"] }
+gpu = { features = ["gpu", "dev"] }
+docs = { features = ["cpu", "docs"] }
+
+[tasks]
+test = "pytest tests"
+lint = "ruff check ."
+format = "black ."
+app = "python app/app.py"
