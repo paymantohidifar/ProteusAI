@@ -42,6 +42,9 @@ shiny = "*"
 # shiny pulls in `rich`, which pulls in `markdown-it-py`; pin it below 4 so
 # it stays compatible with the myst-nb/myst-parser docs toolchain.
 markdown-it-py = "<4"
+jupytext = ">=1.19.5,<2"
+ipykernel = ">=7.3.0,<8"
+pixi-kernel = ">=0.7.1,<0.8"
 
 # Packages with no conda-forge build: installed from PyPI into the same env.
 [pypi-dependencies]
