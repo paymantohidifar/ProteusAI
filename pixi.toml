@@ -48,6 +48,7 @@ markdown-it-py = "<4"
 proteusai = { path = ".", editable = true }
 fair-esm = "*"
 gpytorch = "*"
+shinywidgets = ">=0.8.2, <0.9"
 
 # --- CPU (default, no NVIDIA driver required) ---
 # torch/torch_geometric/torch-scatter come from PyTorch's and PyG's own wheel
@@ -102,4 +103,4 @@ docs = { features = ["cpu", "docs"] }
 test = "pytest tests"
 lint = "ruff check ."
 format = "black ."
-app = "python app/app.py"
+app = "shiny run --reload app/app.py"
